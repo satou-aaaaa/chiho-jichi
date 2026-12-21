@@ -92,6 +92,16 @@ const NEVER = {};
     if (dk.join() === prev) sameAsPrev++; prev = dk.join();
     if (i < 60) [...dk, ...hk].forEach((k) => cover.add(k));
   }
+  {
+    // 12/23 から上級は前の日と同じ種類を後回し（むずかしい種類6つでは全部ちがうにはできない。前は44%）
+    let t = 0, o = 0, pk = null;
+    for (let i = 0; i < 365 * 3; i++) {
+      const d = new Date(Date.parse("2026-12-23") + i * 864e5).toISOString().slice(0, 10), hk = G.hardTags(d).map((x) => x.split("|")[0]);
+      if (pk) { t += 3; o += hk.filter((k) => pk.includes(k)).length; } pk = hk;
+    }
+    check("上級は前の日の上級と同じ種類が20%以下（12/23から）", o / t <= 0.2, `${Math.round((o / t) * 100)}%`);
+    check("12/22までの上級は変わらない", JSON.stringify(G.hardTags("2026-12-22")) === JSON.stringify(["shokan-cho|2026-12-22:h0","rinjikai|2026-12-22:h1","yosan-cho|2026-12-22:h2"]));
+  }
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
   check(`2か月のうちに${G.KINDS.length}種類が全部出る・前の日と同じ組の日が少ない`, cover.size === G.KINDS.length && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-18 に作ったもの）
