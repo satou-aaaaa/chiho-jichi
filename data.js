@@ -160,10 +160,27 @@
     const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0, date), 2), n = pickN(R, kindsOf(1, date), 2), h = pickN(R, kindsOf(2, date), 1);
     return [...e, ...n, ...h].map((id, i) => `${id}|${date}:d${i}`);
   }
-  // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の種類）
+  // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の種類）。
+  // 2026-12-23 から、前の日の上級に出た種類を後回しにする。むずかしい種類は6つで、今日の5問の1つを除くと5つから3つ選ぶため、
+  // 前の日と全部ちがうにはできない（同じ種類は最大1つ）。前の日が決まってから決まるので、28日ごとの区切りの頭から順に求める
+  // （再帰にしない：遠い日でも深くならない。区切りの頭だけは、前の日を決まりを重ねずに求めて避ける）
+  const HARD_AVOID_FROM = "2026-12-23", DAY = 864e5;
+  const dayStr = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const hardPool = (date) => { const dh = dailyTags(date)[4].split("|")[0]; return kindsOf(2, date).filter((x) => x !== dh); };
+  const hardStep = (date, prev) => {
+    const R = rng(seedOf("hard:" + date)), pool = hardPool(date), fresh = pool.filter((x) => !prev.includes(x)), old = pool.filter((x) => prev.includes(x));
+    return fresh.length >= 3 ? pickN(R, fresh, 3) : [...pickN(R, fresh, fresh.length), ...pickN(R, old, 3 - fresh.length)];
+  };
+  function hardKinds(date) {
+    const ms = Date.parse(date + "T00:00:00Z");
+    if (!/^\d{4}-\d\d-\d\d$/.test(date) || Number.isNaN(ms) || date < HARD_AVOID_FROM) return pickN(rng(seedOf("hard:" + date)), hardPool(date), 3);
+    const n = Math.round((ms - Date.parse(HARD_AVOID_FROM + "T00:00:00Z")) / DAY), start = ms - (n % 28) * DAY;
+    let cur = hardStep(dayStr(start), pickN(rng(seedOf("hard:" + dayStr(start - DAY))), hardPool(dayStr(start - DAY)), 3));
+    for (let t = start + DAY; t <= ms; t += DAY) cur = hardStep(dayStr(t), cur);
+    return cur;
+  }
   function hardTags(date) {
-    const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date)), h = pickN(R, kindsOf(2, date).filter((x) => x !== dh), 3);
-    return h.map((id, i) => `${id}|${date}:h${i}`);
+    return hardKinds(date).map((id, i) => `${id}|${date}:h${i}`);
   }
 
   const CHJ = { KINDS, BY, GROUPS, GRP_OF, GRP_WHY, LV, SRC, LEVELS, ORGS: LEVELS, kindsOf, seedOf, rng, make, keyOf, dailyTags, hardTags, pickN };
