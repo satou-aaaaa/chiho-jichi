@@ -100,6 +100,7 @@ const NEVER = {};
       if (pk) { t += 3; o += hk.filter((k) => pk.includes(k)).length; } pk = hk;
     }
     check("上級は前の日の上級と同じ種類が20%以下（12/23から）", o / t <= 0.2, `${Math.round((o / t) * 100)}%`);
+    check("遠い日・おかしな日付でも上級を作れる（深い再帰で落ちない）", ["2045-12-30", "9999-12-31", "x"].every((d) => G.hardTags(d).length === 3));
     check("12/22までの上級は変わらない", JSON.stringify(G.hardTags("2026-12-22")) === JSON.stringify(["shokan-cho|2026-12-22:h0","rinjikai|2026-12-22:h1","yosan-cho|2026-12-22:h2"]));
   }
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
