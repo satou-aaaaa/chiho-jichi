@@ -30,6 +30,8 @@ const TB = {
   kessan: ["3か月", "cho", "地方自治法 第233条"], "kansa-seikyu": ["1年", "jumin", "地方自治法 第242条"], kansa: ["60日", "jumin", "地方自治法 第242条"],
   sosho: ["30日", "jumin", "地方自治法 第242条の2"], "jorei-seikyu": ["20日", "jumin", "地方自治法 第74条"], kaisan: ["1年", "jumin", "地方自治法 第79条"],
   kaisho: ["1年", "jumin", "地方自治法 第84条"],
+  "shomei-juran": ["7日", "jumin", "地方自治法 第74条の2"], "shomei-shinsa": ["20日", "jumin", "地方自治法 第74条の2"], "shomei-fufuku": ["10日", "jumin", "地方自治法 第74条の2"],
+  "yosan-sofu": ["3日", "cho", "地方自治法 第219条"], hanketsu: ["60日", "jumin", "地方自治法 第242条の3"],
 };
 // 期間の並び（短い順）
 const ORDER = ["3日", "7日", "10日", "20日", "30日", "60日", "3か月", "1年"];
@@ -71,7 +73,12 @@ const NEVER = {};
     for (let i = 0; i < 56; i++) { const d = new Date(D0 + i * 864e5).toISOString().slice(0, 10), ks = G.hardTags(d).map((t) => t.split("|")[0]); if (new Set(ks).size !== 3) same += 99; if (prev) for (const k of ks) { tot++; if (prev.includes(k)) same++; } prev = ks; }
     check(`上級：前の日の上級と同じ種類の割合が15%以下（種類が8以下のゲームは35%以下。${same}/${tot}）`, same / tot <= (G.kindsOf(2).length <= 8 ? 0.35 : 0.15), `${same}/${tot}`);
   }
-  check("問題：種類は19（やさしい7・ふつう6・むずかしい6）・表の種類と同じ", G.KINDS.length === 19 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "7,6,6" && Object.keys(TB).length === 19);
+  check("問題：種類は24（やさしい7・ふつう6・むずかしい11）・表の種類と同じ", G.KINDS.length === 24 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "7,6,11" && Object.keys(TB).length === 24);
+  { // 2026-12-24 から足した上級の種類は、その日より前の日の今日の5問・上級に出ない（過去の日を変えない）
+    const NEWK = G.KINDS.filter((k) => k.since).map((k) => k.id), D0 = Date.parse("2026-11-17T00:00:00Z"); let leak = 0;
+    for (let i = 0; i < 37; i++) { const d = new Date(D0 + i * 864e5).toISOString().slice(0, 10); for (const t of [...G.dailyTags(d), ...G.hardTags(d)]) if (NEWK.includes(t.split("|")[0])) leak++; }
+    check(`上級の種類を足した（${NEWK.length}種類・2026-12-24 から）。それより前の日には出ない（${leak}件）`, NEWK.length === 5 && leak === 0 && G.kindsOf(2, "2026-12-23").length === 6 && G.kindsOf(2, "2026-12-24").length === 11);
+  }
   check("答えは8の日数・期間とも出る・選び肢のもとの一覧（LEVELS）は短い順（画面の選び肢はわざと混ぜる）", ORDER.every((o) => G.KINDS.some((k) => k.ans === o)) && JSON.stringify(G.LEVELS) === JSON.stringify(ORDER));
   check("2段目は3つ（条例と議会／長と予算・決算／住民の請求）とも答えに出る", Object.keys(G.GROUPS).join() === "gikai,cho,jumin" && Object.keys(G.GROUPS).every((g) => G.KINDS.some((k) => k.grp === g)));
   check("罰則・お金の額は出さない（説明に入れない）", !G.KINDS.some((k) => /円|罰金|罰則|懲役|過料/.test(k.why + k.key + k.look)));
